@@ -3,6 +3,7 @@ import argparse
 import itertools
 import logging
 import re
+import sys
 import time
 from argparse import ArgumentTypeError
 from collections.abc import Callable, Generator, Iterable
@@ -161,8 +162,8 @@ def main():
     )
     common_group.add_argument("--debug", action="store_true", help=argparse.SUPPRESS)
 
-    id_group_meta = parser.add_argument_group("ID")
-    id_group = id_group_meta.add_mutually_exclusive_group(required=True)
+    id_group_meta = parser.add_argument_group("Источник")
+    id_group = id_group_meta.add_mutually_exclusive_group()
     id_group.add_argument("--artist-id", metavar="<ID исполнителя>")
     id_group.add_argument("--album-id", metavar="<ID альбома>")
     id_group.add_argument("--track-id", metavar="<ID трека>")
@@ -171,6 +172,10 @@ def main():
         metavar="<владелец плейлиста>/<тип плейлиста>",
     )
     id_group.add_argument("-u", "--url", help="URL исполнителя/альбома/трека/плейлиста")
+    id_group.add_argument("--search", metavar="ЗАПРОС", help="Найти треки по названию или исполнителю")
+    id_group_meta.add_argument(
+        "--page", type=checked_int_arg(1), help="Страница поиска, начиная с 1"
+    )
 
     path_group = parser.add_argument_group("Указание пути")
     path_group.add_argument(
@@ -200,13 +205,44 @@ def main():
 
     auth_group = parser.add_argument_group("Авторизация")
     auth_group.add_argument(
+        "--login",
+        action="store_true",
+        help="Войти через браузер, сохранить токен и вывести его при отдельном запуске",
+    )
+    auth_group.add_argument(
+        "--show-token", action="store_true", help="Вывести токен также при --search --login"
+    )
+    auth_group.add_argument(
         "--token",
-        required=True,
         metavar="<Токен>",
         help="Токен для авторизации. См. README для способов получения",
     )
 
-    args = parser.parse_args()
+    argv = sys.argv[1:]
+    if argv and argv[0] in ("search", "login"):
+        argv[0] = "--" + argv[0]
+    args = parser.parse_args(argv)
+
+    if args.page is not None and args.search is None:
+        parser.error("--page используется с --search")
+    if args.show_token and not args.login:
+        parser.error("--show-token используется с --login")
+    if args.search is not None and not args.search.strip():
+        parser.error("введите поисковый запрос")
+    has_target = any(
+        target is not None
+        for target in (args.artist_id, args.album_id, args.track_id, args.playlist_id, args.url)
+    )
+    if args.login and has_target:
+        parser.error("--login используется отдельно или вместе с --search")
+    if args.search is not None or args.login:
+        from ymd.catalog import run
+
+        return run(args)
+    if not has_target:
+        parser.error("укажите --search, --login, URL или ID")
+    if args.token is None:
+        parser.error("для загрузки требуется --token")
 
     logging.basicConfig(
         format="%(asctime)s |%(levelname)s| %(name)s: %(message)s",
