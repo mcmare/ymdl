@@ -1,6 +1,6 @@
 # yandex-music-downloader — mcmare/ymdl
 
-Форк [llistochek/yandex-music-downloader](https://github.com/llistochek/yandex-music-downloader), распространяемый на PyPI как `ym-dl`.
+Форк [llistochek/yandex-music-downloader](https://github.com/llistochek/yandex-music-downloader), распространяемый на PyPI как `dlym`.
 
 > Внимание! В версии v3 был изменен способ авторизации и некоторые
 > аргументы. Смотрите [MIGRATION.md](https://github.com/mcmare/ymdl/blob/main/MIGRATION.md) для получения информации
@@ -41,14 +41,14 @@
 ## Установка
 Для запуска требуется Python 3.9+.
 
-После публикации релиза на PyPI:
+Установка из PyPI:
 
 ```sh
-python -m pip install -U ym-dl
+python -m pip install -U dlym
 yandex-music-downloader --help
 ```
 
-Имя устанавливаемого пакета — `ym-dl`, имя Python-модуля — `ymd`.
+Имя устанавливаемого пакета — `dlym`, имя Python-модуля — `ymd`.
 Команда `python -m ymd --help` также работает.
 
 Для установки непосредственно из GitHub:

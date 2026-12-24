@@ -75,17 +75,21 @@ jobs:
           python -m pip install dist/*.whl
           python -m pip check
           cd "$RUNNER_TEMP"
-          python -c "from importlib.metadata import version; import ymd; print(version('ym-dl'))"
+          python -c "from importlib.metadata import version; import ymd; print(version('dlym'))"
           python -m ymd --help
           yandex-music-downloader --help
 
   publish:
     needs: [build, smoke]
-    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    if: >-
+      github.event_name == 'release' ||
+      (github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish pypi]'))))
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/project/ym-dl/
+      url: https://pypi.org/project/dlym/
     permissions:
       id-token: write
     steps:

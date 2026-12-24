@@ -1,6 +1,6 @@
 # Публикация на PyPI
 
-Имя дистрибутива: `ym-dl`. Импорт и команда не изменены: `ymd`, `yandex-music-downloader`.
+Имя дистрибутива: `dlym`. Импорт и команда не изменены: `ymd`, `yandex-music-downloader`.
 
 ## Первичная настройка
 
@@ -9,7 +9,7 @@
 
 | Поле | Значение |
 |---|---|
-| PyPI Project Name | `ym-dl` |
+| PyPI Project Name | `dlym` |
 | Owner | `mcmare` |
 | Repository name | `ymdl` |
 | Workflow name | `publish.yml` |
@@ -22,7 +22,9 @@ GitHub Actions использует OIDC: создавать токены PyPI �
 
 1. Установите новую версию в `pyproject.toml` и отправьте изменение в `main`.
 2. Создайте GitHub Release с тегом `v<версия>`, совпадающим с версией пакета.
-   Для первой публикации можно также запустить workflow вручную из ветки `main`.
+   Для публикации без GitHub Release можно запустить workflow вручную из ветки `main`
+   либо отправить в `main` коммит с маркером `[publish pypi]` в сообщении.
+   Обычные коммиты без маркера запускают только проверки, без публикации.
 3. Workflow собирает wheel и sdist, проверяет метаданные, установку и CLI на нескольких версиях Python,
    затем публикует пакет только при успешном завершении проверок.
 
@@ -31,6 +33,6 @@ GitHub Actions использует OIDC: создавать токены PyPI �
 Проверка:
 
 ```sh
-python -m pip install -U ym-dl
+python -m pip install -U dlym
 python -m ymd --help
 ```
