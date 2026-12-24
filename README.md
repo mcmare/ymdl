@@ -39,12 +39,25 @@
 ## Установка
 Для запуска скрипта требуется Python 3.9+
 ```
-pip install -U https://github.com/llistochek/yandex-music-downloader/archive/main.zip
+pip install -U https://github.com/mcmare/ymdl/archive/main.zip
 yandex-music-downloader --help
 ```
 
 ## Получение данных для авторизации
-https://ym.marshal.dev/token/#implicit-oauth
+
+Чтобы войти в Яндекс Музыку через консоль, запустите:
+
+```sh
+yandex-music-downloader --login
+```
+
+1. Откройте в браузере адрес, показанный в консоли.
+2. Войдите в нужную учётную запись Яндекса и введите показанный код.
+3. Дождитесь сообщения об успешном входе. Команда выведет OAuth-токен в стандартный вывод и сохранит его для последующих запросов `--search`.
+
+Чтобы войти и сразу выполнить поиск, используйте `--search "название трека" --login`. Если Яндекс отклоняет сохранённый токен, снова выполните `--login`. Держите OAuth-токен в секрете.
+
+[Альтернативный способ получения токена через OAuth](https://ym.marshal.dev/token/#implicit-oauth).
 
 ## Примеры использования
 Во всех примерах замените `<Токен>` на ваш токен.
@@ -76,9 +89,14 @@ usage: yandex-music-downloader [-h] [--quality <Качество>] [--skip-exist
                                [--timeout <Время ожидания>]
                                [--tries <Количество попыток>]
                                [--retry-delay <Задержка>]
-                               (--artist-id <ID исполнителя> | --album-id <ID альбома> | --track-id <ID трека> | --playlist-id <владелец плейлиста>/<тип плейлиста> | -u URL)
+                               [--artist-id <ID исполнителя> |
+                               --album-id <ID альбома> |
+                               --track-id <ID трека> |
+                               --playlist-id <владелец плейлиста>/<тип плейлиста> |
+                               -u URL | --search ЗАПРОС] [--page PAGE]
                                [--unsafe-path] [--dir <Папка>]
-                               [--path-pattern <Паттерн>] --token <Токен>
+                               [--path-pattern <Паттерн>] [--login]
+                               [--show-token] [--token <Токен>]
 
 Загрузчик музыки с сервиса Яндекс.Музыка
 
@@ -111,20 +129,24 @@ options:
   --retry-delay <Задержка>
                         Задержка между повторными запросами при сетевых ошибках (по умолчанию: 5)
 
-ID:
+Источник:
   --artist-id <ID исполнителя>
   --album-id <ID альбома>
   --track-id <ID трека>
   --playlist-id <владелец плейлиста>/<тип плейлиста>
-  -u URL, --url URL     URL исполнителя/альбома/трека/плейлиста
+  -u, --url URL         URL исполнителя/альбома/трека/плейлиста
+  --search ЗАПРОС       Найти треки по названию или исполнителю
+  --page PAGE           Страница поиска, начиная с 1
 
 Указание пути:
   --unsafe-path         Не очищать путь от недопустимых символов
   --dir <Папка>         Папка для загрузки музыки (по умолчанию: .)
   --path-pattern <Паттерн>
-                        Поддерживает следующие заполнители: #number, #track-artist, #album-artist, #title, #album, #year, #artist-id, #album-id, #track-id, #number-padded, #disc-number, #disc-number-padded (по умолчанию: #album-artist/#album/#number - #title)
+                        Поддерживает следующие заполнители: #number, #track-artist, #album-artist, #title, #album, #year, #artist-id, #album-id, #track-id, #number-padded, #disc-number, #disc-number-padded (по умолчанию: #album-artist\#album\#number - #title)
 
 Авторизация:
+  --login               Войти через браузер, сохранить токен и вывести его при отдельном запуске
+  --show-token          Вывести токен также при --search --login
   --token <Токен>       Токен для авторизации. См. README для способов получения
 ```
 
