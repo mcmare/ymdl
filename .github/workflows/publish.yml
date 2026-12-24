@@ -63,6 +63,7 @@ jobs:
           - python-version: "3.14"
             os: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -76,8 +77,10 @@ jobs:
           python -m pip check
           cd "$RUNNER_TEMP"
           python -c "from importlib.metadata import version; import ymd; print(version('dlym'))"
+          dlym --help
           python -m ymd --help
           yandex-music-downloader --help
+          python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -v
 
   publish:
     needs: [build, smoke]

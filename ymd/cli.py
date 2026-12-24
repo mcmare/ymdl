@@ -1,6 +1,5 @@
 #!/bin/python3
 import argparse
-import itertools
 import logging
 import re
 import sys
@@ -8,12 +7,13 @@ import time
 from argparse import ArgumentTypeError
 from collections.abc import Callable, Generator, Iterable
 from pathlib import Path
-from typing import Optional, Union
+from typing import Optional, Sequence, Union
 from urllib.parse import urlparse
 
 from yandex_music import Album, Track
+from yandex_music.exceptions import UnauthorizedError, YandexMusicError
 
-from ymd import core
+from ymd import auth, core
 
 DEFAULT_DELAY = 0
 
@@ -23,8 +23,6 @@ ARTIST_RE = re.compile(r"artist/(\d+)$")
 PLAYLIST_RE = re.compile(r"playlists/(.+)$")
 
 FETCH_PAGE_SIZE = 10
-
-logger = logging.getLogger("yandex-music-downloader")
 
 
 def show_default(text: Optional[str] = None) -> str:
@@ -66,8 +64,9 @@ def get_artists(track: Track) -> str:
     return ", ".join(map(lambda x: x['name'],track.artists))
 
 
-def main():
+def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(
+        prog="dlym",
         description="Загрузчик музыки с сервиса Яндекс.Музыка",
         formatter_class=argparse.RawTextHelpFormatter,
     )
@@ -204,22 +203,30 @@ def main():
     )
 
     auth_group = parser.add_argument_group("Авторизация")
-    auth_group.add_argument(
+    auth_action = auth_group.add_mutually_exclusive_group()
+    auth_action.add_argument(
         "--login",
         action="store_true",
-        help="Войти через браузер, сохранить токен и вывести его при отдельном запуске",
+        help="Войти через браузер и сохранить токен для следующих запусков",
+    )
+    auth_action.add_argument(
+        "--logout",
+        action="store_true",
+        help="Удалить локальный сохранённый токен",
     )
     auth_group.add_argument(
-        "--show-token", action="store_true", help="Вывести токен также при --search --login"
+        "--show-token",
+        action="store_true",
+        help="Явно вывести полученный OAuth-токен при --login",
     )
     auth_group.add_argument(
         "--token",
         metavar="<Токен>",
-        help="Токен для авторизации. См. README для способов получения",
+        help="Токен для этого запуска (приоритет: --token, YANDEX_MUSIC_TOKEN, сохранённый токен)",
     )
 
-    argv = sys.argv[1:]
-    if argv and argv[0] in ("search", "login"):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in ("search", "login", "logout"):
         argv[0] = "--" + argv[0]
     args = parser.parse_args(argv)
 
@@ -235,15 +242,46 @@ def main():
     )
     if args.login and has_target:
         parser.error("--login используется отдельно или вместе с --search")
+    if args.logout:
+        if has_target or args.search is not None or args.token is not None:
+            parser.error("--logout используется отдельно")
+        try:
+            removed = auth.clear_token()
+        except OSError:
+            print(auth.TOKEN_FILE_ERROR, file=sys.stderr)
+            return 1
+        print(
+            "Сохранённый токен удалён." if removed else "Сохранённого токена нет.",
+            file=sys.stderr,
+        )
+        return 0
     if args.search is not None or args.login:
         from ymd.catalog import run
 
         return run(args)
     if not has_target:
-        parser.error("укажите --search, --login, URL или ID")
-    if args.token is None:
-        parser.error("для загрузки требуется --token")
+        parser.error("укажите --search, login, logout, URL или ID")
 
+    try:
+        token = auth.resolve_token(args.token)
+    except (OSError, UnicodeError):
+        print(auth.TOKEN_FILE_ERROR, file=sys.stderr)
+        return 1
+    if token is None:
+        parser.error("для загрузки выполните dlym login или укажите --token / YANDEX_MUSIC_TOKEN")
+    try:
+        return run_download(args, token)
+    except UnauthorizedError:
+        print(auth.UNAUTHORIZED_MESSAGE, file=sys.stderr)
+        return 1
+    except YandexMusicError:
+        print("Запрос к Яндекс Музыке не выполнен.", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        return 130
+
+
+def run_download(args: argparse.Namespace, token: str) -> int:
     logging.basicConfig(
         format="%(asctime)s |%(levelname)s| %(name)s: %(message)s",
         datefmt="%H:%M:%S",
@@ -272,7 +310,7 @@ def main():
             return 1
 
     client = core.init_client(
-        token=args.token,
+        token=token,
         timeout=args.timeout,
         max_try_count=args.tries,
         retry_delay=args.retry_delay,
@@ -400,3 +438,4 @@ def main():
         )
         if args.delay > 0:
             time.sleep(args.delay)
+    return 0

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dlym"
-version = "3.5.6"
+version = "3.5.7"
 description = "Загрузчик музыки с сервиса Яндекс.Музыка (форк mcmare/ymdl)"
 requires-python = ">=3.9"
 readme = "README.md"
@@ -31,6 +31,7 @@ Issues = "https://github.com/mcmare/ymdl/issues"
 Upstream = "https://github.com/llistochek/yandex-music-downloader"
 
 [project.scripts]
+dlym = "ymd.cli:main"
 yandex-music-downloader = "ymd.cli:main"
 
 [tool.setuptools.packages.find]

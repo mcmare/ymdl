@@ -1,4 +1,4 @@
-# yandex-music-downloader — mcmare/ymdl
+# dlym — mcmare/ymdl
 
 Форк [llistochek/yandex-music-downloader](https://github.com/llistochek/yandex-music-downloader), распространяемый на PyPI как `dlym`.
 
@@ -45,11 +45,11 @@
 
 ```sh
 python -m pip install -U dlym
-yandex-music-downloader --help
+dlym --help
 ```
 
-Имя устанавливаемого пакета — `dlym`, имя Python-модуля — `ymd`.
-Команда `python -m ymd --help` также работает.
+Основная команда — `dlym`, имя Python-модуля — `ymd`.
+Старая команда `yandex-music-downloader` и `python -m ymd` сохранены для совместимости.
 
 Для установки непосредственно из GitHub:
 
@@ -59,58 +59,69 @@ python -m pip install -U https://github.com/mcmare/ymdl/archive/main.zip
 
 ## Получение данных для авторизации
 
-Чтобы войти в Яндекс Музыку через консоль, запустите:
+Достаточно один раз войти через терминал:
 
 ```sh
-yandex-music-downloader --login
+dlym login
 ```
 
 1. Откройте в браузере адрес, показанный в консоли.
-2. Войдите в нужную учётную запись Яндекса и введите показанный код.
-3. Дождитесь сообщения об успешном входе. Команда выведет OAuth-токен в стандартный вывод и сохранит его для последующих запросов `--search`.
+2. Войдите в свою учётную запись Яндекса и введите показанный код.
+3. После подтверждения токен автоматически сохранится. Все последующие команды поиска и загрузки используют его без повторного ввода.
 
-Чтобы войти и сразу выполнить поиск, используйте `--search "название трека" --login`. Если Яндекс отклоняет сохранённый токен, снова выполните `--login`. Держите OAuth-токен в секрете.
+Вход можно выполнить и одновременно с поиском: `dlym --login --search "название трека"`.
 
-[Альтернативный способ получения токена через OAuth](https://ym.marshal.dev/token/#implicit-oauth).
+### Управление токеном
+
+Для каждой операции токен выбирается в таком порядке:
+
+1. Явно переданный `--token` (только для текущего запуска).
+2. Переменная окружения `YANDEX_MUSIC_TOKEN`.
+3. Сохранённый токен после `dlym login`.
+
+Существующий файл токена не меняет расположение: `$XDG_CONFIG_HOME/yandex-music-downloader/catalog.token` (по умолчанию `~/.config/yandex-music-downloader/catalog.token`), в Windows — `%LOCALAPPDATA%/yandex-music-downloader/catalog.token`. На POSIX файл создаётся с правами `0600`.
+
+При обычном входе токен не выводится в консоль. При необходимости для автоматизации его можно явно запросить командой `dlym login --show-token`. Не передавайте токен третьим лицам и не сохраняйте его в логах.
+
+Если токен недействителен, выполните `dlym login` повторно. Проверьте, не переопределён ли он через `--token` или переменную окружения.
+
+```sh
+dlym logout
+```
+
+Команда удаляет локальный сохранённый токен, но не отзывает авторизацию на сервере и не изменяет переменную окружения.
 
 ## Примеры использования
-Во всех примерах замените `<Токен>` на ваш токен.
 
-### Скачать все треки [Arctic Monkeys](https://music.yandex.ru/artist/208167) в наилучшем качестве
-```
-yandex-music-downloader --token "<Токен>" --quality 2 --url "https://music.yandex.ru/artist/208167"
-```
+После однократного входа передавать `--token` не требуется.
 
-### Скачать альбом [Nevermind](https://music.yandex.ru/album/294912) в высоком качестве, загружая тексты песен в формате LRC (с временными метками)
-```
-yandex-music-downloader --token "<Токен>" --quality 1 --lyrics-format lrc --url "https://music.yandex.ru/album/294912"
+Поиск:
+
+```sh
+dlym search "название трека"
 ```
 
-### Скачать трек [Seven Nation Army](https://music.yandex.ru/album/11644078/track/6705392)
-```
-yandex-music-downloader --token "<Токен>" --url "https://music.yandex.ru/album/11644078/track/6705392"
+Загрузка доступной вам музыки, на которую у вас есть разрешение:
+
+```sh
+dlym --quality 2 --url "<URL>"
+dlym --track-id "<ID>" --dir "<папка>"
+dlym --album-id "<ID>" --quality 1
 ```
 
 ## Использование
 ```
-usage: yandex-music-downloader [-h] [--quality <Качество>] [--skip-existing]
-                               [--lyrics-format {none,text,lrc}]
-                               [--embed-cover]
-                               [--cover-resolution <Разрешение обложки>]
-                               [--delay <Задержка>] [--stick-to-artist]
-                               [--only-music]
-                               [--compatibility-level <Уровень совместимости>]
-                               [--timeout <Время ожидания>]
-                               [--tries <Количество попыток>]
-                               [--retry-delay <Задержка>]
-                               [--artist-id <ID исполнителя> |
-                               --album-id <ID альбома> |
-                               --track-id <ID трека> |
-                               --playlist-id <владелец плейлиста>/<тип плейлиста> |
-                               -u URL | --search ЗАПРОС] [--page PAGE]
-                               [--unsafe-path] [--dir <Папка>]
-                               [--path-pattern <Паттерн>] [--login]
-                               [--show-token] [--token <Токен>]
+usage: dlym [-h] [--quality <Качество>] [--skip-existing]
+            [--lyrics-format {none,text,lrc}] [--embed-cover]
+            [--cover-resolution <Разрешение обложки>] [--delay <Задержка>]
+            [--stick-to-artist] [--only-music]
+            [--compatibility-level <Уровень совместимости>]
+            [--timeout <Время ожидания>] [--tries <Количество попыток>]
+            [--retry-delay <Задержка>]
+            [--artist-id <ID исполнителя> | --album-id <ID альбома> | --track-id <ID трека> | --playlist-id <владелец плейлиста>/<тип плейлиста> | -u URL | --search ЗАПРОС]
+            [--page PAGE] [--unsafe-path] [--dir <Папка>]
+            [--path-pattern <Паттерн>] [--login | --logout] [--show-token]
+            [--token <Токен>]
 
 Загрузчик музыки с сервиса Яндекс.Музыка
 
@@ -148,7 +159,7 @@ options:
   --album-id <ID альбома>
   --track-id <ID трека>
   --playlist-id <владелец плейлиста>/<тип плейлиста>
-  -u, --url URL         URL исполнителя/альбома/трека/плейлиста
+  -u URL, --url URL     URL исполнителя/альбома/трека/плейлиста
   --search ЗАПРОС       Найти треки по названию или исполнителю
   --page PAGE           Страница поиска, начиная с 1
 
@@ -156,12 +167,13 @@ options:
   --unsafe-path         Не очищать путь от недопустимых символов
   --dir <Папка>         Папка для загрузки музыки (по умолчанию: .)
   --path-pattern <Паттерн>
-                        Поддерживает следующие заполнители: #number, #track-artist, #album-artist, #title, #album, #year, #artist-id, #album-id, #track-id, #number-padded, #disc-number, #disc-number-padded (по умолчанию: #album-artist\#album\#number - #title)
+                        Поддерживает следующие заполнители: #number, #track-artist, #album-artist, #title, #album, #year, #artist-id, #album-id, #track-id, #number-padded, #disc-number, #disc-number-padded (по умолчанию: #album-artist/#album/#number - #title)
 
 Авторизация:
-  --login               Войти через браузер, сохранить токен и вывести его при отдельном запуске
-  --show-token          Вывести токен также при --search --login
-  --token <Токен>       Токен для авторизации. См. README для способов получения
+  --login               Войти через браузер и сохранить токен для следующих запусков
+  --logout              Удалить локальный сохранённый токен
+  --show-token          Явно вывести полученный OAuth-токен при --login
+  --token <Токен>       Токен для этого запуска (приоритет: --token, YANDEX_MUSIC_TOKEN, сохранённый токен)
 ```
 
 ## Уровни совместимости
