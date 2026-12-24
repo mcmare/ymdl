@@ -75,7 +75,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     common_group.add_argument(
         "--quality",
         metavar="<Качество>",
-        default=0,
+        default=2,
         type=checked_int_arg(0, 2),
         help="Качество трека:\n0 - Низкое (AAC 64kbps)\n1 - Оптимальное (AAC 192kbps)\n2 - Лучшее (FLAC)\n(по умолчанию: %(default)s)",
     )
