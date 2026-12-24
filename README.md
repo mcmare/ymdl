@@ -1,7 +1,9 @@
-# yandex-music-downloader
+# yandex-music-downloader — mcmare/ymdl
+
+Форк [llistochek/yandex-music-downloader](https://github.com/llistochek/yandex-music-downloader), распространяемый на PyPI как `ym-dl`.
 
 > Внимание! В версии v3 был изменен способ авторизации и некоторые
-> аргументы. Смотрите [MIGRATION.md](MIGRATION.md) для получения информации
+> аргументы. Смотрите [MIGRATION.md](https://github.com/mcmare/ymdl/blob/main/MIGRATION.md) для получения информации
 > об изменениях
 
 ## Содержание
@@ -37,10 +39,22 @@
 - Поддержка паттерна для пути сохранения музыки
 
 ## Установка
-Для запуска скрипта требуется Python 3.9+
-```
-pip install -U https://github.com/mcmare/ymdl/archive/main.zip
+Для запуска требуется Python 3.9+.
+
+После публикации релиза на PyPI:
+
+```sh
+python -m pip install -U ym-dl
 yandex-music-downloader --help
+```
+
+Имя устанавливаемого пакета — `ym-dl`, имя Python-модуля — `ymd`.
+Команда `python -m ymd --help` также работает.
+
+Для установки непосредственно из GitHub:
+
+```sh
+python -m pip install -U https://github.com/mcmare/ymdl/archive/main.zip
 ```
 
 ## Получение данных для авторизации
@@ -163,4 +177,3 @@ options:
 
 - Теги с несколькими значениями (`\xa9ART` и `aART`) устанвливаются с
 разделителем `;`. Пример: `Artist1; Artist2; Artist3`
-
